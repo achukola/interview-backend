@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview App</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: .5rem; font-weight: bold; }
+        input, textarea { width: 100%; padding: .5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;}
+        button { background: #007bff; color: white; padding: 0.7rem 1.5rem; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .card { border: 1px solid #ddd; padding: 1rem; margin-top: 1rem; border-radius: 4px; background: #f9f9f9; }
+        h2 { border-bottom: 2px solid #eee; padding-bottom: 0.5rem; }
+    </style>
+</head>
+<body>
+
+<h1>Contact Form</h1>
+
+<div id="status" style="margin-bottom: 1rem;"></div>
+<form id="contactForm">
+    <div class="form-group">
+        <label for="name">Name</label>
+        <input type="text" id="name" required>
+    </div>
+    <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" required>
+    </div>
+    <div class="form-group">
+        <label for="message">Message</label>
+        <textarea id="message" rows="4" required></textarea>
+    </div>
+    <button type="submit">Submit Request</button>
+</form>
+
+<h2 style="margin-top: 3rem;">Database Entries</h2>
+<div id="entriesList"></div>
+
+<script>
+    const API_URL = '/api'; // Relative URL works because we are on the same server
+
+    // 1. Function to Load Data (GET)
+    async function loadEntries() {
+        const response = await fetch(`${API_URL}/requests`);
+        const data = await response.json();
+
+        const list = document.getElementById('entriesList');
+        list.innerHTML = ''; // Clear current list
+
+        data.forEach(entry => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `<strong>${entry.name}</strong> (${entry.email})<br>${entry.message}`;
+            list.appendChild(div);
+        });
+    }
+
+    // 2. Function to Submit Data (POST)
+    document.getElementById('contactForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const formData = {
+            name: document.getElementById('name').value,
+            email: document.getElementById('email').value,
+            message: document.getElementById('message').value
+        };
+
+        try {
+            const response = await fetch(`${API_URL}/submit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                document.getElementById('status').innerHTML = '<span style="color: green">Success! Saved to DB.</span>';
+                document.getElementById('contactForm').reset();
+                loadEntries(); // Refresh the list instantly
+            } else {
+                document.getElementById('status').innerText = 'Error saving data.';
+            }
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    });
+
+    // Load data when page opens
+    loadEntries();
+</script>
+</body>
+</html>
